@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code - הכלי שמשנה את הדרך שבה מפתחים כותבים קוד</title>
+    <meta name="description" content="Claude Code הוא CLI חכם של Anthropic שמבין את הקוד שלך, כותב, מתקן ומשפר אותו. גלה איך AI משנה את עולם הפיתוח.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a2e;
+            --bg-card-hover: #222240;
+            --accent: #d4a574;
+            --accent-light: #e8c9a0;
+            --accent-dark: #b8885a;
+            --text-primary: #f0ece4;
+            --text-secondary: #a09b90;
+            --text-muted: #6b6760;
+            --border: rgba(212, 165, 116, 0.15);
+            --glow: rgba(212, 165, 116, 0.08);
+            --gradient-1: linear-gradient(135deg, #d4a574 0%, #b8885a 50%, #8b6a3e 100%);
+            --gradient-2: linear-gradient(135deg, rgba(212, 165, 116, 0.1) 0%, rgba(184, 136, 90, 0.05) 100%);
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.7;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent-dark); border-radius: 3px; }
+
+        /* NAV */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 1rem 2rem;
+            backdrop-filter: blur(20px);
+            background: rgba(10, 10, 15, 0.8);
+            border-bottom: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled {
+            padding: 0.7rem 2rem;
+            background: rgba(10, 10, 15, 0.95);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .nav-logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--bg-primary);
+        }
+
+        .nav-logo span {
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            right: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover { color: var(--accent-light); }
+        .nav-links a:hover::after { width: 100%; }
+
+        .nav-cta {
+            background: var(--gradient-1);
+            color: var(--bg-primary) !important;
+            padding: 0.55rem 1.4rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .nav-cta:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(212, 165, 116, 0.3);
+        }
+
+        /* HERO */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 8rem 2rem 4rem;
+            overflow: hidden;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+        }
+
+        .hero-bg::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(212, 165, 116, 0.06) 0%, transparent 70%);
+            animation: float 15s ease-in-out infinite;
+        }
+
+        .hero-bg::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(184, 136, 90, 0.04) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, -40px); }
+        }
+
+        .grid-overlay {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(212, 165, 116, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 165, 116, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 900px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(212, 165, 116, 0.08);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1.2rem;
+            border-radius: 100px;
+            font-size: 0.85rem;
+            color: var(--accent-light);
+            margin-bottom: 2rem;
+            animation: fadeUp 0.8s ease forwards;
+            opacity: 0;
+        }
+
+        .hero-badge .pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.3); }
+        }
+
+        .hero h1 {
+            font-size: clamp(2.8rem, 6vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+            animation: fadeUp 0.8s ease 0.1s forwards;
+            opacity: 0;
+        }
+
+        .hero h1 .gradient-text {
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 650px;
+            margin: 0 auto 2.5rem;
+            line-height: 1.8;
+            animation: fadeUp 0.8s ease 0.2s forwards;
+            opacity: 0;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fadeUp 0.8s ease 0.3s forwards;
+            opacity: 0;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: var(--bg-primary);
+            padding: 0.9rem 2.2rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(212, 165, 116, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            padding: 0.9rem 2.2rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            background: rgba(212, 165, 116, 0.05);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Terminal */
+        .hero-terminal {
+            margin-top: 4rem;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            animation: fadeUp 0.8s ease 0.5s forwards;
+            opacity: 0;
+        }
+
+        .terminal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 80px rgba(212, 165, 116, 0.05);
+        }
+
+        .terminal-header {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red { background: #ff5f57; }
+        .terminal-dot.yellow { background: #febc2e; }
+        .terminal-dot.green { background: #28c840; }
+
+        .terminal-title {
+            flex: 1;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .terminal-body {
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+            min-height: 200px;
+        }
+
+        .terminal-line {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            opacity: 0;
+            animation: typeLine 0.4s ease forwards;
+        }
+
+        .terminal-line:nth-child(1) { animation-delay: 1s; }
+        .terminal-line:nth-child(2) { animation-delay: 2s; }
+        .terminal-line:nth-child(3) { animation-delay: 3s; }
+        .terminal-line:nth-child(4) { animation-delay: 4.5s; }
+        .terminal-line:nth-child(5) { animation-delay: 5.5s; }
+        .terminal-line:nth-child(6) { animation-delay: 6.5s; }
+
+        @keyframes typeLine {
+            from { opacity: 0; transform: translateX(-5px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .terminal-prompt { color: var(--accent); }
+        .terminal-command { color: var(--text-primary); }
+        .terminal-output { color: var(--text-secondary); padding-right: 1.2rem; }
+        .terminal-success { color: #28c840; }
+        .terminal-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background: var(--accent);
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* STATS */
+        .stats {
+            padding: 3rem 2rem;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+        }
+
+        .stats-inner {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+        }
+
+        .stat-item { text-align: center; }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.3rem;
+        }
+
+        /* SECTIONS */
+        section { padding: 6rem 2rem; }
+
+        .section-header {
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 4rem;
+        }
+
+        .section-tag {
+            display: inline-block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .section-header h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+
+        .section-header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            line-height: 1.7;
+        }
+
+        /* FEATURES */
+        .features { background: var(--bg-primary); }
+
+        .features-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            left: 0;
+            height: 2px;
+            background: var(--gradient-1);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .feature-card:hover {
+            border-color: rgba(212, 165, 116, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .feature-card:hover::before { opacity: 1; }
+
+        .feature-icon {
+            width: 52px;
+            height: 52px;
+            background: var(--gradient-2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.7rem;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .feature-card.large {
+            grid-column: span 2;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .feature-card.large .feature-visual {
+            background: rgba(212, 165, 116, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        /* HOW IT WORKS */
+        .how-it-works { background: var(--bg-secondary); }
+
+        .steps {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .steps::before {
+            content: '';
+            position: absolute;
+            right: 30px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--accent), transparent);
+        }
+
+        .step {
+            display: flex;
+            gap: 2.5rem;
+            margin-bottom: 3rem;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        .step-number {
+            flex-shrink: 0;
+            width: 60px;
+            height: 60px;
+            background: var(--bg-card);
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: var(--accent);
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-content h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-content p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .step-code {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.2rem;
+            margin-top: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--accent-light);
+            direction: ltr;
+            text-align: left;
+        }
+
+        /* USE CASES */
+        .use-cases { background: var(--bg-primary); }
+
+        .use-cases-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .use-case-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            transition: all 0.4s ease;
+        }
+
+        .use-case-card:hover {
+            border-color: rgba(212, 165, 116, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .use-case-emoji {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .use-case-card h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.7rem;
+        }
+
+        .use-case-card p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 1.2rem;
+        }
+
+        .use-case-tag {
+            display: inline-block;
+            background: rgba(212, 165, 116, 0.08);
+            border: 1px solid var(--border);
+            padding: 0.3rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: var(--accent-light);
+            margin-left: 0.4rem;
+            margin-bottom: 0.4rem;
+        }
+
+        /* COMPARISON */
+        .comparison { background: var(--bg-secondary); }
+
+        .comparison-table {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .comparison-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .comparison-row:last-child { border-bottom: none; }
+        .comparison-row.header { background: rgba(212, 165, 116, 0.05); }
+
+        .comparison-cell {
+            padding: 1.1rem 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .comparison-row.header .comparison-cell {
+            font-weight: 700;
+            color: var(--accent-light);
+            font-size: 0.95rem;
+        }
+
+        .comparison-cell:not(:last-child) {
+            border-left: 1px solid var(--border);
+        }
+
+        .comparison-cell .check { color: #28c840; font-weight: 700; }
+        .comparison-cell .cross { color: #ff5f57; }
+        .comparison-cell .partial { color: #febc2e; }
+
+        /* TESTIMONIALS */
+        .testimonials { background: var(--bg-primary); }
+
+        .testimonials-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .testimonial-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+        }
+
+        .testimonial-stars {
+            color: var(--accent);
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .testimonial-text {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .testimonial-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--gradient-1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--bg-primary);
+            font-size: 0.9rem;
+        }
+
+        .testimonial-name { font-weight: 600; font-size: 0.9rem; }
+        .testimonial-role { color: var(--text-muted); font-size: 0.8rem; }
+
+        /* FAQ */
+        .faq { background: var(--bg-secondary); }
+
+        .faq-list {
+            max-width: 750px;
+            margin: 0 auto;
+        }
+
+        .faq-item {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            background: var(--bg-card);
+            transition: border-color 0.3s;
+        }
+
+        .faq-item:hover { border-color: rgba(212, 165, 116, 0.3); }
+
+        .faq-question {
+            padding: 1.3rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: color 0.3s;
+            user-select: none;
+        }
+
+        .faq-question:hover { color: var(--accent-light); }
+
+        .faq-arrow {
+            transition: transform 0.3s;
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        .faq-item.open .faq-arrow { transform: rotate(45deg); }
+
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+        }
+
+        .faq-item.open .faq-answer {
+            max-height: 300px;
+            padding: 0 1.5rem 1.3rem;
+        }
+
+        .faq-answer p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        /* CTA */
+        .cta-section {
+            background: var(--bg-primary);
+            padding: 8rem 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-section::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(212, 165, 116, 0.06) 0%, transparent 70%);
+        }
+
+        .cta-content {
+            position: relative;
+            z-index: 1;
+            max-width: 650px;
+            margin: 0 auto;
+        }
+
+        .cta-content h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .cta-content p {
+            color: var(--text-secondary);
+            font-size: 1.15rem;
+            margin-bottom: 2.5rem;
+            line-height: 1.7;
+        }
+
+        .cta-install {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            color: var(--accent-light);
+            margin-bottom: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            direction: ltr;
+        }
+
+        .cta-install:hover {
+            border-color: var(--accent);
+            background: var(--bg-card-hover);
+        }
+
+        .cta-install .copy-icon {
+            color: var(--text-muted);
+            transition: color 0.3s;
+        }
+
+        .cta-install:hover .copy-icon { color: var(--accent); }
+
+        /* FOOTER */
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 3rem 2rem;
+            background: var(--bg-secondary);
+        }
+
+        .footer-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-text {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover { color: var(--accent-light); }
+
+        /* SCROLL REVEAL */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.7s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 968px) {
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .feature-card.large { grid-column: span 2; }
+            .testimonials-grid { grid-template-columns: repeat(2, 1fr); }
+            .stats-inner { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .features-grid { grid-template-columns: 1fr; }
+            .feature-card.large {
+                grid-column: span 1;
+                grid-template-columns: 1fr;
+            }
+            .use-cases-grid { grid-template-columns: 1fr; }
+            .testimonials-grid { grid-template-columns: 1fr; }
+            .comparison-cell { padding: 0.8rem; font-size: 0.8rem; }
+            .hero { padding: 7rem 1.5rem 3rem; }
+            .steps::before { display: none; }
+            .step { flex-direction: column; gap: 1rem; }
+            .footer-inner { flex-direction: column; gap: 1rem; text-align: center; }
+        }
+
+        @media (max-width: 480px) {
+            .stats-inner { grid-template-columns: repeat(2, 1fr); }
+            .hero-actions { flex-direction: column; align-items: center; }
+        }
+
+        /* CHATBOT */
+        .chatbot-fab {
+            position: fixed;
+            bottom: 2rem;
+            left: 2rem;
+            z-index: 9999;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--gradient-1);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 24px rgba(212, 165, 116, 0.35);
+            transition: all 0.3s ease;
+            animation: fabPulse 3s ease-in-out infinite;
+        }
+
+        .chatbot-fab:hover {
+            transform: scale(1.08);
+            box-shadow: 0 6px 32px rgba(212, 165, 116, 0.5);
+        }
+
+        .chatbot-fab svg { transition: transform 0.3s; }
+        .chatbot-fab.open svg { transform: rotate(90deg); }
+
+        @keyframes fabPulse {
+            0%, 100% { box-shadow: 0 4px 24px rgba(212, 165, 116, 0.35); }
+            50% { box-shadow: 0 4px 32px rgba(212, 165, 116, 0.55), 0 0 0 8px rgba(212, 165, 116, 0.08); }
+        }
+
+        .chatbot-fab.open { animation: none; }
+
+        .chatbot-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 18px;
+            height: 18px;
+            background: #28c840;
+            border-radius: 50%;
+            border: 2px solid var(--bg-primary);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .chatbot-fab.open .chatbot-badge { display: none; }
+
+        .chatbot-window {
+            position: fixed;
+            bottom: 6.5rem;
+            left: 2rem;
+            z-index: 9998;
+            width: 400px;
+            max-width: calc(100vw - 2rem);
+            height: 550px;
+            max-height: calc(100vh - 10rem);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(212, 165, 116, 0.05);
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+            pointer-events: none;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .chatbot-window.open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: all;
+        }
+
+        .chatbot-header {
+            background: var(--bg-card);
+            padding: 1.1rem 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .chatbot-header-avatar {
+            width: 38px;
+            height: 38px;
+            background: var(--gradient-1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--bg-primary);
+        }
+
+        .chatbot-header-info h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .chatbot-header-info span {
+            font-size: 0.75rem;
+            color: #28c840;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .chatbot-header-info span::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: #28c840;
+            border-radius: 50%;
+        }
+
+        .chatbot-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            scroll-behavior: smooth;
+        }
+
+        .chatbot-messages::-webkit-scrollbar { width: 4px; }
+        .chatbot-messages::-webkit-scrollbar-thumb { background: var(--accent-dark); border-radius: 2px; }
+
+        .chat-msg {
+            max-width: 85%;
+            padding: 0.8rem 1.1rem;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            animation: msgIn 0.3s ease;
+        }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-msg.bot {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            align-self: flex-start;
+            border-bottom-right: 6px;
+            color: var(--text-primary);
+        }
+
+        .chat-msg.user {
+            background: var(--gradient-1);
+            color: var(--bg-primary);
+            align-self: flex-end;
+            font-weight: 500;
+            border-bottom-left-radius: 6px;
+        }
+
+        .chat-msg.bot .msg-label {
+            font-size: 0.7rem;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            display: block;
+        }
+
+        .chat-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0 1.2rem 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .chat-suggestion {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.45rem 0.9rem;
+            font-size: 0.8rem;
+            color: var(--accent-light);
+            cursor: pointer;
+            transition: all 0.25s;
+            white-space: nowrap;
+        }
+
+        .chat-suggestion:hover {
+            background: rgba(212, 165, 116, 0.1);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+
+        .chatbot-input-area {
+            padding: 0.8rem 1rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+            background: var(--bg-card);
+            flex-shrink: 0;
+        }
+
+        .chatbot-input {
+            flex: 1;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.7rem 1rem;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chatbot-input::placeholder { color: var(--text-muted); }
+        .chatbot-input:focus { border-color: var(--accent); }
+
+        .chatbot-send {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--gradient-1);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s;
+            flex-shrink: 0;
+        }
+
+        .chatbot-send:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 12px rgba(212, 165, 116, 0.3);
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 0.8rem 1.1rem;
+            align-self: flex-start;
+        }
+
+        .typing-indicator span {
+            width: 7px;
+            height: 7px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typingBounce 1.2s ease-in-out infinite;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        @media (max-width: 480px) {
+            .chatbot-window {
+                left: 0.5rem;
+                right: 0.5rem;
+                bottom: 5.5rem;
+                width: auto;
+                height: calc(100vh - 8rem);
+            }
+            .chatbot-fab { bottom: 1.2rem; left: 1.2rem; width: 54px; height: 54px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <div class="nav-inner">
+            <a href="#" class="nav-logo">
+                <div class="nav-logo-icon">C</div>
+                <span>Claude Code</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="#features">יכולות</a></li>
+                <li><a href="#how-it-works">איך זה עובד</a></li>
+                <li><a href="#use-cases">שימושים</a></li>
+                <li><a href="#faq">שאלות נפוצות</a></li>
+            </ul>
+            <a href="#get-started" class="nav-cta">התחל עכשיו</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero" id="hero">
+        <div class="hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="pulse"></span>
+                CLI רשמי של Anthropic
+            </div>
+            <h1>
+                תכתוב קוד בקצב<br>
+                של <span class="gradient-text">מחשבה</span>
+            </h1>
+            <p class="hero-subtitle">
+                Claude Code הוא עוזר AI שחי בטרמינל שלך.
+                הוא מבין את כל הקודבייס, כותב קוד, מתקן באגים,
+                ומבצע refactor - ישירות מהשורת פקודה.
+            </p>
+            <div class="hero-actions">
+                <a href="#get-started" class="btn-primary">
+                    התקנה מהירה
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+                <a href="#features" class="btn-secondary">
+                    גלה את היכולות
+                </a>
+            </div>
+
+            <div class="hero-terminal">
+                <div class="terminal">
+                    <div class="terminal-header">
+                        <div class="terminal-dot red"></div>
+                        <div class="terminal-dot yellow"></div>
+                        <div class="terminal-dot green"></div>
+                        <div class="terminal-title">Terminal - claude</div>
+                    </div>
+                    <div class="terminal-body" dir="ltr" style="text-align: left;">
+                        <div class="terminal-line">
+                            <span class="terminal-prompt">$</span>
+                            <span class="terminal-command">claude</span>
+                        </div>
+                        <div class="terminal-line">
+                            <span class="terminal-output">Welcome to Claude Code v1.0</span>
+                        </div>
+                        <div class="terminal-line">
+                            <span class="terminal-prompt">></span>
+                            <span class="terminal-command">Fix the authentication bug in auth.ts</span>
+                        </div>
+                        <div class="terminal-line">
+                            <span class="terminal-output">I found the issue. The token validation was checking expiry with &lt; instead of &lt;=. Let me fix that...</span>
+                        </div>
+                        <div class="terminal-line">
+                            <span class="terminal-success">&#10003; Fixed auth.ts:47 - token expiry comparison</span>
+                        </div>
+                        <div class="terminal-line">
+                            <span class="terminal-success">&#10003; All 23 tests passing</span>
+                            <span class="terminal-cursor"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stats-inner">
+            <div class="stat-item reveal">
+                <div class="stat-number" data-target="200">0</div>
+                <div class="stat-label">אלפי מפתחים פעילים</div>
+            </div>
+            <div class="stat-item reveal">
+                <div class="stat-number" data-target="10">0</div>
+                <div class="stat-label">מהירות פיתוח x</div>
+            </div>
+            <div class="stat-item reveal">
+                <div class="stat-number" data-target="50">0</div>
+                <div class="stat-label">שפות תכנות</div>
+            </div>
+            <div class="stat-item reveal">
+                <div class="stat-number" data-target="1">0</div>
+                <div class="stat-label">מיליון טוקנים של הקשר</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <section class="features" id="features">
+        <div class="section-header">
+            <span class="section-tag">יכולות</span>
+            <h2>כל מה שמפתח צריך,<br>בשורת פקודה אחת</h2>
+            <p>Claude Code לא רק משלים קוד - הוא מבין את הפרויקט שלך לעומק ופועל כשותף פיתוח אמיתי</p>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card large reveal">
+                <div>
+                    <div class="feature-icon">&#129504;</div>
+                    <h3>הבנה מלאה של הקודבייס</h3>
+                    <p>Claude Code קורא ומנתח את כל הפרויקט שלך - קבצים, תלויות, ארכיטקטורה ודפוסי קוד. הוא מבין את ההקשר המלא לפני שהוא כותב שורה אחת.</p>
+                </div>
+                <div class="feature-visual" dir="ltr">
+                    <div style="color: var(--text-muted);">// Claude reads your entire project</div>
+                    <div><span style="color: var(--accent);">Analyzing:</span> 147 files</div>
+                    <div><span style="color: var(--accent);">Dependencies:</span> 23 packages</div>
+                    <div><span style="color: var(--accent);">Architecture:</span> Next.js + Supabase</div>
+                    <div><span style="color: var(--accent);">Patterns:</span> Server Components, RSC</div>
+                    <div style="color: #28c840; margin-top: 0.5rem;">Ready to assist.</div>
+                </div>
+            </div>
+
+            <div class="feature-card reveal">
+                <div class="feature-icon">&#9997;&#65039;</div>
+                <h3>כתיבת קוד חכמה</h3>
+                <p>קוד שמתאים לסגנון הקיים בפרויקט, עם conventions נכונים, טיפוסים מדויקים ובדיקות אוטומטיות.</p>
+            </div>
+
+            <div class="feature-card reveal">
+                <div class="feature-icon">&#128270;</div>
+                <h3>ניפוי באגים שיטתי</h3>
+                <p>מזהה את שורש הבעיה, לא רק את הסימפטום. חוקר, בודק השערות ומציע תיקון מדויק.</p>
+            </div>
+
+            <div class="feature-card reveal">
+                <div class="feature-icon">&#128295;</div>
+                <h3>Refactoring בטוח</h3>
+                <p>שינוי מבני קוד בלי לשבור כלום. מעדכן imports, references ובדיקות אוטומטית.</p>
+            </div>
+
+            <div class="feature-card reveal">
+                <div class="feature-icon">&#128640;</div>
+                <h3>Git Operations</h3>
+                <p>יוצר commits, פותח PRs, ועושה code review - הכל מהטרמינל בלי לעזוב את ה-flow.</p>
+            </div>
+
+            <div class="feature-card reveal">
+                <div class="feature-icon">&#128279;</div>
+                <h3>MCP Integrations</h3>
+                <p>מתחבר ל-Slack, GitHub, Jira, Notion ועוד דרך Model Context Protocol. מרחיב יכולות בלי גבול.</p>
+            </div>
+
+            <div class="feature-card reveal">
+                <div class="feature-icon">&#128274;</div>
+                <h3>אבטחה מובנית</h3>
+                <p>מערכת הרשאות חכמה - אתה מחליט מה Claude מורשה לעשות. כל פעולה מבוקרת ומתועדת.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- How it Works -->
+    <section class="how-it-works" id="how-it-works">
+        <div class="section-header">
+            <span class="section-tag">איך זה עובד</span>
+            <h2>מהתקנה לפרודקטיביות<br>ב-3 דקות</h2>
+            <p>ההתקנה פשוטה, העבודה אינטואיטיבית, והתוצאות מיידיות</p>
+        </div>
+
+        <div class="steps">
+            <div class="step reveal">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>התקנה בפקודה אחת</h3>
+                    <p>כל מה שצריך זה npm או brew. ההתקנה לוקחת שניות.</p>
+                    <div class="step-code">npm install -g @anthropic-ai/claude-code</div>
+                </div>
+            </div>
+
+            <div class="step reveal">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>הפעלה בתוך הפרויקט</h3>
+                    <p>נכנסים לתיקיית הפרויקט ומפעילים. Claude סורק ומבין את הקוד תוך שניות.</p>
+                    <div class="step-code">cd my-project && claude</div>
+                </div>
+            </div>
+
+            <div class="step reveal">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>תתחיל לבנות</h3>
+                    <p>תאר מה אתה רוצה בשפה טבעית - Claude יכתוב, יתקן ויבדוק את הקוד בשבילך. כאילו יש לך Senior Developer שיושב לידך.</p>
+                    <div class="step-code">> Add a dark mode toggle to the settings page</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Use Cases -->
+    <section class="use-cases" id="use-cases">
+        <div class="section-header">
+            <span class="section-tag">שימושים</span>
+            <h2>מתאים לכל סוג של פיתוח</h2>
+            <p>לא משנה אם אתה Junior או Staff Engineer - Claude Code מתאים את עצמו לרמה שלך</p>
+        </div>
+
+        <div class="use-cases-grid">
+            <div class="use-case-card reveal">
+                <div class="use-case-emoji">&#127968;</div>
+                <h3>פרויקטים חדשים</h3>
+                <p>מאפס לפרודקשן. Claude בונה scaffold, מגדיר CI/CD, כותב את הארכיטקטורה הבסיסית ומכין את הפרויקט להרצה.</p>
+                <div>
+                    <span class="use-case-tag">Next.js</span>
+                    <span class="use-case-tag">React</span>
+                    <span class="use-case-tag">Node.js</span>
+                    <span class="use-case-tag">Python</span>
+                </div>
+            </div>
+
+            <div class="use-case-card reveal">
+                <div class="use-case-emoji">&#128027;</div>
+                <h3>ניפוי באגים</h3>
+                <p>תיאור הבאג מספיק. Claude חוקר את הקוד, מזהה את הבעיה, מציע תיקון ומריץ בדיקות כדי לוודא שהכל עובד.</p>
+                <div>
+                    <span class="use-case-tag">Stack Traces</span>
+                    <span class="use-case-tag">Log Analysis</span>
+                    <span class="use-case-tag">Root Cause</span>
+                </div>
+            </div>
+
+            <div class="use-case-card reveal">
+                <div class="use-case-emoji">&#128218;</div>
+                <h3>למידה והבנת קוד</h3>
+                <p>נכנסת לקודבייס חדש? Claude מסביר את הארכיטקטורה, מציג את ה-flow ועוזר לך להבין כל פינה.</p>
+                <div>
+                    <span class="use-case-tag">Code Review</span>
+                    <span class="use-case-tag">Architecture</span>
+                    <span class="use-case-tag">Onboarding</span>
+                </div>
+            </div>
+
+            <div class="use-case-card reveal">
+                <div class="use-case-emoji">&#9889;</div>
+                <h3>אופטימיזציה וביצועים</h3>
+                <p>זיהוי צווארי בקבוק, שיפור queries, צמצום bundle size - Claude מנתח ומשפר את הביצועים.</p>
+                <div>
+                    <span class="use-case-tag">Performance</span>
+                    <span class="use-case-tag">SQL Optimization</span>
+                    <span class="use-case-tag">Bundle Size</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Comparison -->
+    <section class="comparison" id="comparison">
+        <div class="section-header">
+            <span class="section-tag">השוואה</span>
+            <h2>מה מבדיל את Claude Code</h2>
+            <p>לא עוד autocomplete - זה שותף פיתוח אמיתי</p>
+        </div>
+
+        <div class="comparison-table">
+            <div class="comparison-row header">
+                <div class="comparison-cell">יכולת</div>
+                <div class="comparison-cell">Claude Code</div>
+                <div class="comparison-cell">כלי AI רגיל</div>
+            </div>
+            <div class="comparison-row">
+                <div class="comparison-cell">הבנת פרויקט שלם</div>
+                <div class="comparison-cell"><span class="check">&#10003;</span> כל הקבצים</div>
+                <div class="comparison-cell"><span class="partial">~</span> קובץ בודד</div>
+            </div>
+            <div class="comparison-row">
+                <div class="comparison-cell">עריכת קבצים</div>
+                <div class="comparison-cell"><span class="check">&#10003;</span> ישירות בדיסק</div>
+                <div class="comparison-cell"><span class="cross">&#10007;</span> העתק-הדבק</div>
+            </div>
+            <div class="comparison-row">
+                <div class="comparison-cell">הרצת פקודות</div>
+                <div class="comparison-cell"><span class="check">&#10003;</span> טרמינל מלא</div>
+                <div class="comparison-cell"><span class="cross">&#10007;</span> לא</div>
+            </div>
+            <div class="comparison-row">
+                <div class="comparison-cell">Git Operations</div>
+                <div class="comparison-cell"><span class="check">&#10003;</span> commits, PRs, review</div>
+                <div class="comparison-cell"><span class="cross">&#10007;</span> לא</div>
+            </div>
+            <div class="comparison-row">
+                <div class="comparison-cell">חלון הקשר</div>
+                <div class="comparison-cell"><span class="check">&#10003;</span> עד 1M tokens</div>
+                <div class="comparison-cell"><span class="partial">~</span> מוגבל</div>
+            </div>
+            <div class="comparison-row">
+                <div class="comparison-cell">אינטגרציות חיצוניות</div>
+                <div class="comparison-cell"><span class="check">&#10003;</span> MCP Protocol</div>
+                <div class="comparison-cell"><span class="cross">&#10007;</span> סגור</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="testimonials">
+        <div class="section-header">
+            <span class="section-tag">מה אומרים מפתחים</span>
+            <h2>לא צריך להאמין לנו</h2>
+            <p>מפתחים מכל העולם כבר משתמשים ב-Claude Code כל יום</p>
+        </div>
+
+        <div class="testimonials-grid">
+            <div class="testimonial-card reveal">
+                <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <div class="testimonial-text">
+                    "עברתי מ-Copilot ל-Claude Code ולא מסתכל אחורה. ההבנה של הקודבייס המלא משנה את כל חוויית הפיתוח."
+                </div>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">D</div>
+                    <div>
+                        <div class="testimonial-name">Daniel K.</div>
+                        <div class="testimonial-role">Full Stack Developer</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="testimonial-card reveal">
+                <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <div class="testimonial-text">
+                    "בשבוע הראשון עם Claude Code חסכתי 15 שעות. הוא כתב לי migration מלא ל-DB, עם בדיקות ו-rollback."
+                </div>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">S</div>
+                    <div>
+                        <div class="testimonial-name">Sarah M.</div>
+                        <div class="testimonial-role">Backend Engineer</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="testimonial-card reveal">
+                <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <div class="testimonial-text">
+                    "הכלי הזה שינה לי את הגישה ל-debugging. במקום לחפש שעות, אני מתאר את הבעיה ו-Claude מוצא את ה-root cause תוך דקה."
+                </div>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">A</div>
+                    <div>
+                        <div class="testimonial-name">Alex R.</div>
+                        <div class="testimonial-role">Senior DevOps</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq" id="faq">
+        <div class="section-header">
+            <span class="section-tag">שאלות נפוצות</span>
+            <h2>יש שאלות? יש תשובות</h2>
+        </div>
+
+        <div class="faq-list">
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>מה זה בעצם Claude Code?</span>
+                    <span class="faq-arrow">+</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Claude Code הוא כלי CLI (שורת פקודה) רשמי של Anthropic שמאפשר לך לעבוד עם Claude AI ישירות מהטרמינל. הוא יכול לקרוא ולכתוב קבצים, להריץ פקודות, לעבוד עם Git ולהבין את כל הפרויקט שלך - לא רק קובץ בודד.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>האם Claude Code בטוח לשימוש?</span>
+                    <span class="faq-arrow">+</span>
+                </div>
+                <div class="faq-answer">
+                    <p>לחלוטין. Claude Code עובד עם מערכת הרשאות מובנית - אתה מחליט בדיוק מה הוא מורשה לעשות. כל פעולה שעלולה להשפיע על הסביבה (כמו מחיקת קבצים או push) דורשת אישור מפורש שלך.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>באיזה שפות תכנות הוא תומך?</span>
+                    <span class="faq-arrow">+</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Claude Code תומך ביותר מ-50 שפות תכנות כולל JavaScript, TypeScript, Python, Go, Rust, Java, C/C++, Ruby, PHP ועוד. הוא מבין frameworks כמו React, Next.js, Django, Rails, Spring ורבים נוספים.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>כמה זה עולה?</span>
+                    <span class="faq-arrow">+</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Claude Code דורש מנוי Claude Pro ($20/חודש) או Claude Max. למפתחים שעובדים עם API ישירות, התמחור הוא לפי שימוש (tokens). יש גם תוכנית ארגונית עם תכונות נוספות.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>מה ההבדל בין Claude Code ל-Cursor?</span>
+                    <span class="faq-arrow">+</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Cursor הוא IDE מלא מבוסס VSCode, בעוד Claude Code הוא CLI שעובד בטרמינל. Claude Code מתאים למפתחים שמעדיפים לעבוד עם ה-editor הקיים שלהם (VSCode, Neovim, IntelliJ) ורוצים כלי AI חזק שחי בטרמינל. בנוסף, Claude Code מציע חלון הקשר גדול יותר (עד 1M tokens) ואינטגרציות MCP.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    <span>אפשר להשתמש ב-Claude Code עם VS Code?</span>
+                    <span class="faq-arrow">+</span>
+                </div>
+                <div class="faq-answer">
+                    <p>כן! יש extension רשמי של Claude Code ל-VS Code שמשלב את כל היכולות ישירות בתוך ה-editor. אפשר גם להשתמש בו במקביל מהטרמינל - הם עובדים יחד בצורה חלקה.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section" id="get-started">
+        <div class="cta-content">
+            <h2>מוכן לכתוב קוד<br>בצורה אחרת?</h2>
+            <p>התקן את Claude Code עכשיו והתחל לפתח מהר יותר, חכם יותר ועם פחות תסכולים.</p>
+
+            <div class="cta-install" onclick="copyInstall()" id="install-cmd">
+                <span>npm i -g @anthropic-ai/claude-code</span>
+                <span class="copy-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </span>
+            </div>
+            <br>
+            <a href="#" class="btn-primary" style="font-size: 1.1rem; padding: 1rem 2.5rem;">
+                התחל לפתח עם Claude Code
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-text">
+                2026 Anthropic. Claude Code.
+            </div>
+            <div class="footer-links">
+                <a href="#">Documentation</a>
+                <a href="#">GitHub</a>
+                <a href="#">Discord</a>
+                <a href="#">Blog</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Chatbot -->
+    <button class="chatbot-fab" aria-label="Open chat">
+        <div class="chatbot-badge"></div>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0a0a0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+    </button>
+
+    <div class="chatbot-window">
+        <div class="chatbot-header">
+            <div class="chatbot-header-avatar">C</div>
+            <div class="chatbot-header-info">
+                <h4>Claude Code Assistant</h4>
+                <span>Online</span>
+            </div>
+        </div>
+        <div class="chatbot-messages"></div>
+        <div class="chat-suggestions"></div>
+        <div class="chatbot-input-area">
+            <input type="text" class="chatbot-input" placeholder="...שאל אותי משהו" dir="rtl">
+            <button class="chatbot-send" aria-label="Send">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0a0f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Navbar scroll
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 50);
+        });
+
+        // Scroll reveal
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // Counter animation
+        const counterObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const counters = entry.target.querySelectorAll('[data-target]');
+                    counters.forEach(counter => {
+                        const target = parseInt(counter.dataset.target);
+                        const suffix = counter.closest('.stat-item').querySelector('.stat-label').textContent;
+                        let current = 0;
+                        const increment = target / 60;
+                        const timer = setInterval(() => {
+                            current += increment;
+                            if (current >= target) {
+                                current = target;
+                                clearInterval(timer);
+                            }
+                            if (target >= 100) {
+                                counter.textContent = Math.floor(current) + 'K+';
+                            } else if (target === 1) {
+                                counter.textContent = current.toFixed(0) + 'M';
+                            } else {
+                                counter.textContent = Math.floor(current) + (target === 10 ? 'x' : '+');
+                            }
+                        }, 30);
+                    });
+                    counterObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.3 });
+        counterObserver.observe(document.querySelector('.stats-inner'));
+
+        // FAQ
+        document.querySelectorAll('.faq-question').forEach(question => {
+            question.addEventListener('click', () => {
+                const item = question.parentElement;
+                const wasOpen = item.classList.contains('open');
+                document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+                if (!wasOpen) item.classList.add('open');
+            });
+        });
+
+        // Copy
+        function copyInstall() {
+            navigator.clipboard.writeText('npm i -g @anthropic-ai/claude-code');
+            const cmd = document.getElementById('install-cmd');
+            const original = cmd.querySelector('span').textContent;
+            cmd.querySelector('span').textContent = 'Copied!';
+            setTimeout(() => {
+                cmd.querySelector('span').textContent = original;
+            }, 2000);
+        }
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Parallax on mouse move for hero
+        const hero = document.querySelector('.hero');
+        hero.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 10;
+            const y = (e.clientY / window.innerHeight - 0.5) * 10;
+            document.querySelector('.grid-overlay').style.transform = `translate(${x}px, ${y}px)`;
+        });
+
+        // ==================== CHATBOT ====================
+        const chatbotKB = [
+            {
+                keywords: ['מה זה', 'what is', 'מהו', 'הסבר', 'explain'],
+                answer: 'Claude Code הוא כלי CLI (שורת פקודה) רשמי של Anthropic שמאפשר לך לעבוד עם Claude AI ישירות מהטרמינל. הוא קורא, כותב ומתקן קוד, מריץ פקודות, עובד עם Git - ומבין את כל הפרויקט שלך, לא רק קובץ בודד.'
+            },
+            {
+                keywords: ['התקנה', 'install', 'להתקין', 'setup', 'הגדרה'],
+                answer: 'ההתקנה פשוטה! פתח טרמינל והרץ:\n\nnpm install -g @anthropic-ai/claude-code\n\nאחרי ההתקנה, היכנס לתיקיית הפרויקט שלך והקלד claude. זהו! תוך שניות Claude סורק ומבין את כל הקוד.'
+            },
+            {
+                keywords: ['מחיר', 'עולה', 'כמה', 'price', 'cost', 'pricing', 'תמחור', 'חינם', 'free'],
+                answer: 'Claude Code דורש מנוי Claude Pro ב-$20/חודש, או Claude Max למשתמשים כבדים. יש גם אפשרות API עם תמחור לפי שימוש (tokens). לארגונים יש תוכנית Enterprise עם תכונות נוספות כמו SSO ו-admin controls.'
+            },
+            {
+                keywords: ['שפות', 'language', 'python', 'javascript', 'typescript', 'java', 'go', 'rust'],
+                answer: 'Claude Code תומך ביותר מ-50 שפות תכנות! כולל JavaScript, TypeScript, Python, Go, Rust, Java, C/C++, Ruby, PHP, Swift, Kotlin ועוד. הוא גם מבין frameworks כמו React, Next.js, Vue, Django, Rails, Spring, FastAPI ורבים נוספים.'
+            },
+            {
+                keywords: ['cursor', 'copilot', 'הבדל', 'difference', 'השוואה', 'compare', 'vs'],
+                answer: 'ההבדל העיקרי: Cursor הוא IDE שלם, Claude Code הוא CLI שעובד בטרמינל. היתרונות של Claude Code:\n\n- עובד עם כל editor (VSCode, Neovim, IntelliJ)\n- חלון הקשר עד 1M tokens (הרבה יותר גדול)\n- מריץ פקודות ועובד עם Git ישירות\n- אינטגרציות MCP לכלים חיצוניים\n- הבנה של כל הפרויקט, לא רק קובץ פתוח'
+            },
+            {
+                keywords: ['בטוח', 'safe', 'security', 'אבטחה', 'הרשאות', 'permission'],
+                answer: 'לחלוטין בטוח! Claude Code עובד עם מערכת הרשאות מובנית - אתה מחליט בדיוק מה הוא מורשה לעשות. פעולות רגישות כמו מחיקת קבצים, git push או הרצת פקודות מסוכנות דורשות אישור מפורש שלך. כל פעולה מתועדת.'
+            },
+            {
+                keywords: ['vscode', 'vs code', 'extension', 'תוסף', 'אקסטנשן', 'ide'],
+                answer: 'כן! יש extension רשמי של Claude Code ל-VS Code שמשלב את כל היכולות ישירות בתוך ה-editor. אפשר גם להשתמש בו במקביל מהטרמינל - הם עובדים יחד בצורה חלקה. יש גם תמיכה ב-JetBrains IDEs.'
+            },
+            {
+                keywords: ['mcp', 'integration', 'אינטגרציה', 'חיבור', 'slack', 'github', 'jira'],
+                answer: 'Claude Code תומך ב-Model Context Protocol (MCP), שמאפשר חיבור לכלים חיצוניים כמו:\n\n- GitHub/GitLab - PRs, issues, reviews\n- Slack - הודעות וערוצים\n- Jira/Linear - ניהול משימות\n- Notion - דוקומנטציה\n- Databases - Supabase, PostgreSQL\n\nאפשר גם לבנות MCP servers מותאמים!'
+            },
+            {
+                keywords: ['git', 'commit', 'pr', 'pull request', 'branch'],
+                answer: 'Claude Code עובד עם Git בצורה מלאה! הוא יכול:\n\n- ליצור commits עם הודעות ברורות\n- לפתוח Pull Requests עם תיאור מפורט\n- לעשות code review\n- לנהל branches\n- לפתור merge conflicts\n\nהכל מהטרמינל, בלי לעזוב את ה-flow שלך.'
+            },
+            {
+                keywords: ['debug', 'באג', 'bug', 'שגיאה', 'error', 'תיקון', 'fix'],
+                answer: 'Claude Code מצטיין ב-debugging! תאר את הבעיה בשפה טבעית והוא:\n\n1. חוקר את הקוד הרלוונטי\n2. מזהה את שורש הבעיה (לא רק הסימפטום)\n3. מציע תיקון מדויק\n4. מריץ בדיקות כדי לוודא שהתיקון עובד\n\nחוסך שעות של חיפוש!'
+            },
+            {
+                keywords: ['refactor', 'שיפור', 'ארכיטקטורה', 'architecture', 'מבנה'],
+                answer: 'Claude Code מבצע refactoring בטוח! הוא:\n\n- מבין את כל התלויות בפרויקט\n- מעדכן imports ו-references אוטומטית\n- שומר על backward compatibility\n- מריץ בדיקות אחרי כל שינוי\n- מסביר את הסיבות מאחורי כל שינוי'
+            },
+            {
+                keywords: ['token', 'טוקן', 'הקשר', 'context', 'חלון'],
+                answer: 'Claude Code תומך בחלון הקשר של עד 1 מיליון tokens! זה אומר שהוא יכול לקרוא ולהבין פרויקטים גדולים מאוד, כולל מאות קבצים, בבת אחת. המערכת גם דוחסת הקשר אוטומטית כדי לנצל את המקסימום.'
+            },
+            {
+                keywords: ['hello', 'hi', 'שלום', 'היי', 'הי', 'מה נשמע', 'בוקר'],
+                answer: 'שלום! אני הבוט של Claude Code. שמח לעזור! אפשר לשאול אותי כל שאלה על Claude Code - מה זה, איך מתקינים, כמה זה עולה, מה היכולות ועוד. במה אוכל לעזור?'
+            }
+        ];
+
+        const defaultAnswer = 'שאלה מעניינת! אני יכול לעזור עם מידע על Claude Code - התקנה, יכולות, תמחור, אינטגרציות ועוד. נסה לשאול אותי משהו ספציפי, או לחץ על אחת ההצעות למטה.';
+
+        const suggestions = [
+            'מה זה Claude Code?',
+            'איך מתקינים?',
+            'כמה זה עולה?',
+            'מה ההבדל מ-Cursor?',
+            'באיזה שפות תומך?',
+            'האם זה בטוח?'
+        ];
+
+        const fab = document.querySelector('.chatbot-fab');
+        const chatWindow = document.querySelector('.chatbot-window');
+        const messagesContainer = document.querySelector('.chatbot-messages');
+        const suggestionsContainer = document.querySelector('.chat-suggestions');
+        const chatInput = document.querySelector('.chatbot-input');
+        const chatSend = document.querySelector('.chatbot-send');
+
+        let chatOpen = false;
+        let firstOpen = true;
+
+        function toggleChat() {
+            chatOpen = !chatOpen;
+            fab.classList.toggle('open', chatOpen);
+            chatWindow.classList.toggle('open', chatOpen);
+
+            if (chatOpen && firstOpen) {
+                firstOpen = false;
+                setTimeout(() => {
+                    addBotMessage('שלום! אני כאן כדי לענות על כל שאלה על Claude Code. מה תרצה לדעת?');
+                    renderSuggestions();
+                }, 400);
+            }
+
+            if (chatOpen) {
+                setTimeout(() => chatInput.focus(), 400);
+            }
+        }
+
+        function addBotMessage(text) {
+            const msg = document.createElement('div');
+            msg.className = 'chat-msg bot';
+            msg.innerHTML = '<span class="msg-label">Claude Code Bot</span>' + text.replace(/\n/g, '<br>');
+            messagesContainer.appendChild(msg);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function addUserMessage(text) {
+            const msg = document.createElement('div');
+            msg.className = 'chat-msg user';
+            msg.textContent = text;
+            messagesContainer.appendChild(msg);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTyping() {
+            const typing = document.createElement('div');
+            typing.className = 'typing-indicator';
+            typing.id = 'typing';
+            typing.innerHTML = '<span></span><span></span><span></span>';
+            messagesContainer.appendChild(typing);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function hideTyping() {
+            const el = document.getElementById('typing');
+            if (el) el.remove();
+        }
+
+        function findAnswer(query) {
+            const q = query.toLowerCase();
+            let bestMatch = null;
+            let bestScore = 0;
+
+            for (const item of chatbotKB) {
+                let score = 0;
+                for (const kw of item.keywords) {
+                    if (q.includes(kw.toLowerCase())) {
+                        score += kw.length;
+                    }
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = item;
+                }
+            }
+
+            return bestMatch ? bestMatch.answer : defaultAnswer;
+        }
+
+        function renderSuggestions() {
+            suggestionsContainer.innerHTML = '';
+            suggestions.forEach(s => {
+                const btn = document.createElement('button');
+                btn.className = 'chat-suggestion';
+                btn.textContent = s;
+                btn.addEventListener('click', () => handleUserInput(s));
+                suggestionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleUserInput(text) {
+            if (!text.trim()) return;
+
+            addUserMessage(text);
+            chatInput.value = '';
+            suggestionsContainer.innerHTML = '';
+
+            showTyping();
+
+            const delay = 600 + Math.random() * 800;
+            setTimeout(() => {
+                hideTyping();
+                const answer = findAnswer(text);
+                addBotMessage(answer);
+
+                setTimeout(() => renderSuggestions(), 300);
+            }, delay);
+        }
+
+        fab.addEventListener('click', toggleChat);
+
+        chatSend.addEventListener('click', () => {
+            handleUserInput(chatInput.value);
+        });
+
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleUserInput(chatInput.value);
+            }
+        });
+
+        // Auto-open hint after 8 seconds
+        setTimeout(() => {
+            if (!chatOpen) {
+                fab.style.animation = 'none';
+                fab.offsetHeight;
+                fab.style.animation = 'fabPulse 1s ease-in-out 3';
+            }
+        }, 8000);
+    </script>
+
+</body>
+</html>
